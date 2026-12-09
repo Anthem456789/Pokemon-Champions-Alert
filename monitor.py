@@ -68,17 +68,27 @@ def main():
  found={}
  for src in SOURCES:
   try:
-   r=session.get(src,timeout=25); r.raise_for_status()
-   soup=BeautifulSoup(r.text,"html.parser")
-   for a in soup.find_all("a",href=True):
-    title=" ".join(a.get_text(" ",strip=True).split()); url=urljoin(src,a["href"])
-    if title and official(url) and any(k in (title+" "+url).lower() for k in KEYWORDS): found[canon(url)]=title
-  except requests.RequestException as e: print("Fonte non raggiungibile",src,e)
- for url,linktitle in found.items():
-  try:
-   r=session.get(url,timeout=25); r.raise_for_status()
-   soup=BeautifulSoup(r.text,"html.parser"); title=soup.title.get_text(" ",strip=True) if soup.title else linktitle
-   body=text_of(r.text)
+
+r=session.get(url,timeout=25)
+r.raise_for_status()
+
+# Riconosce le pagine di blocco del sito
+blocked_text = r.text.lower()
+if any(x in blocked_text for x in (
+    "request unsuccessful",
+    "incapsula incident",
+    "incident id"
+)):
+    print("Pagina bloccata, ignorata:", url)
+    continue
+
+# Corregge, quando possibile, la codifica dei caratteri
+r.encoding = r.apparent_encoding
+
+soup=BeautifulSoup(r.text,"html.parser")
+title=soup.title.get_text(" ",strip=True) if soup.title else linktitle
+body=text_of(r.text)
+
    if len(body)<80: continue
    digest=hashlib.sha256(body.encode()).hexdigest(); old=s["pages"].get(url)
    if old is None:
