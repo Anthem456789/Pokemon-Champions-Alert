@@ -28,10 +28,36 @@ def text_of(html):
  for x in soup(["script","style","noscript","svg","header","footer","nav"]): x.decompose()
  return "\n".join(x.strip() for x in soup.get_text("\n").splitlines() if x.strip())[:60000]
 def kinds(title,body):
- s=(title+" "+body).lower(); out=[]
- if "regulation" in s or "regolamento" in s: out.append("Nuovi regolamenti")
- if any(x in s for x in ("eligible pok","new pok","pokemon ammessi","pokémon ammessi")): out.append("Nuovi Pokémon ammessi")
- if any(x in s for x in ("moves","mosse","ability","abilità","held items","strumenti","rules","regole","restrictions","restrizioni","balance","mega evolution")): out.append("Modifiche alle regole")
+ s=(title+" "+body).lower(); 
+ out=[]
+ 
+ #Nuovi Regolamenti
+ if any(x in s for x in(
+      "regolamenti" , "regolamento", 
+      "regulation" , "regulations",
+      "regulation set"
+ )):
+     out.append("🗞️ Nuovo Regolamento");
+ 
+ #Nuovi Pokémon Ammessi
+ if any(x in s for x in(
+      "eligible pok", "new pok",
+      "pokemon ammessi", "pokémon ammessi",
+      "newly eligible", "newly available pokemon" 
+ )):
+     out.append("❓Nuovi Pokémon Ammessi"); 
+ # Modifiche alle regole
+ if any(x in s for x in (
+      "moves", "mosse",
+      "ability", "abilities", "abilità",
+      "held items", "strumenti",
+      "rules", "regole",
+      "restrictions", "restrizioni",
+      "balance", "mega evolution",
+      "rule change", "battle mechanics"
+    )):
+        out.append("⚖️ Modifiche alle regole")
+     
  return out or ["Aggiornamento ufficiale"]
 def send(title,url,detail,cats):
  r=requests.post(WEBHOOK,json={"embeds":[{"title":title[:250],"url":url,"description":detail[:3500],"color":0xE6B422,"fields":[{"name":"Categoria","value":" • ".join(cats),"inline":False}],"footer":{"text":"Pokémon Champions Alert • Fonte ufficiale"}}]},timeout=20)
