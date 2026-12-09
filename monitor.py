@@ -62,59 +62,109 @@ def kinds(title,body):
 def send(title,url,detail,cats):
  r=requests.post(WEBHOOK,json={"embeds":[{"title":title[:250],"url":url,"description":detail[:3500],"color":0xE6B422,"fields":[{"name":"Categoria","value":" • ".join(cats),"inline":False}],"footer":{"text":"Pokémon Champions Alert • Fonte ufficiale"}}]},timeout=20)
  r.raise_for_status()
+
+
 def main():
- s=load(); first=not s["initialized"]; session=requests.Session()
- session.headers["User-Agent"]="PokemonChampionsAlert/1.0"
- found={}
- for src in SOURCES:
-  try:
+    s = load()
+    session = requests.Session()
+    session.headers["User-Agent"] = "PokemonChampionsAlert/1.0"
+    found = {}
 
-r=session.get(url,timeout=25)
-r.raise_for_status()
+    # Primo ciclo: cerca i collegamenti nelle fonti ufficiali
+    for src in SOURCES:
+        try:
+            r = session.get(src, timeout=25)
+            r.raise_for_status()
 
-# Riconosce le pagine di blocco del sito
-blocked_text = r.text.lower()
-if any(x in blocked_text for x in (
-    "request unsuccessful",
-    "incapsula incident",
-    "incident id"
-)):
-    print("Pagina bloccata, ignorata:", url)
-    continue
+            blocked_text = r.text.lower()
+            if any(x in blocked_text for x in (
+                "request unsuccessful",
+                "incapsula incident",
+                "incident id"
+            )):
+                print("Fonte bloccata, ignorata:", src)
+                continue
 
-# Corregge, quando possibile, la codifica dei caratteri
-r.encoding = r.apparent_encoding
+            r.encoding = r.apparent_encoding
+            soup = BeautifulSoup(r.text, "html.parser")
 
-soup=BeautifulSoup(r.text,"html.parser")
-title=soup.title.get_text(" ",strip=True) if soup.title else linktitle
-body=text_of(r.text)
+            for a in soup.find_all("a", href=True):
+                title = " ".join(a.get_text(" ", strip=True).split())
+                url = urljoin(src, a["href"])
 
-   if len(body)<80: continue
-   digest=hashlib.sha256(body.encode()).hexdigest(); old=s["pages"].get(url)
+                if title and official(url) and any(
+                    k in (title + " " + url).lower()
+                    for k in KEYWORDS
+                ):
+                    found[canon(url)] = title
 
-if old is None:
-    print("Nuova pagina registrata senza notifica:", url)
+        except requests.RequestException as e:
+            print("Fonte non raggiungibile:", src, e)
 
-elif any(x in old.get("text", "").lower() for x in (
-    "request unsuccessful",
-    "incapsula incident",
-    "incident id"
-)):
-    print("Pagina precedentemente bloccata: aggiorno senza notifica:", url)
+    # Secondo ciclo: controlla le pagine individuate
+    for url, linktitle in found.items():
+        try:
+            r = session.get(url, timeout=25)
+            r.raise_for_status()
 
-elif old["hash"] != digest:
-    added = [
-        x for x in body.splitlines()
-        if x not in set(old.get("text", "").splitlines())
-    ]
-    send(
-        title,
-        url,
-        "\n".join(added[:12]) or "La pagina ufficiale è stata aggiornata. Controlla la fonte.",
-        kinds(title, body)
-    )
- 
-   s["pages"][url]={"hash":digest,"text":body}
-  except requests.RequestException as e: print("Pagina non raggiungibile",url,e)
- s["initialized"]=True; save(s); print("Controllo completato:",len(found),"pagine candidate")
+            blocked_text = r.text.lower()
+            if any(x in blocked_text for x in (
+                "request unsuccessful",
+                "incapsula incident",
+                "incident id"
+            )):
+                print("Pagina bloccata, ignorata:", url)
+                continue
+
+            r.encoding = r.apparent_encoding
+            soup = BeautifulSoup(r.text, "html.parser")
+
+            title = (
+                soup.title.get_text(" ", strip=True)
+                if soup.title else linktitle
+            )
+            body = text_of(r.text)
+
+            if len(body) < 80:
+                continue
+
+            digest = hashlib.sha256(body.encode()).hexdigest()
+            old = s["pages"].get(url)
+
+            if old is None:
+                print("Nuova pagina registrata senza notifica:", url)
+
+            elif any(x in old.get("text", "").lower() for x in (
+                "request unsuccessful",
+                "incapsula incident",
+                "incident id"
+            )):
+                print("Pagina precedentemente bloccata:", url)
+
+            elif old["hash"] != digest:
+                added = [
+                    x for x in body.splitlines()
+                    if x not in set(old.get("text", "").splitlines())
+                ]
+
+                send(
+                    title,
+                    url,
+                    "\n".join(added[:12]) or
+                    "La pagina ufficiale è stata aggiornata. Controlla la fonte.",
+                    kinds(title, body)
+                )
+
+            s["pages"][url] = {
+                "hash": digest,
+                "text": body
+            }
+
+        except requests.RequestException as e:
+            print("Pagina non raggiungibile:", url, e)
+
+    s["initialized"] = True
+    save(s)
+    print("Controllo completato:", len(found), "pagine candidate")
+
 if __name__=="__main__": main()
