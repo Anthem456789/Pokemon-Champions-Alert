@@ -13,5 +13,5 @@ jobs:
         run: |
           curl -fsS -X POST \
             -H "Content-Type: application/json" \
-            -d '{"content":"✅ Test completato! Il Webhook Pokémon Champions funziona correttamente."}' \
+            -d '{"content":"✅ Le Notizie arrivano correttamente verso il canale dedicato!"}' \
             "$DISCORD_WEBHOOK"
