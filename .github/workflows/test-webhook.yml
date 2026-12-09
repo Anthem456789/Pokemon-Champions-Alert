@@ -1,0 +1,17 @@
+name: Test Discord webhook
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Invia messaggio di prova
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          curl -fsS -X POST \
+            -H "Content-Type: application/json" \
+            -d '{"content":"✅ Test completato! Il Webhook Pokémon Champions funziona correttamente."}' \
+            "$DISCORD_WEBHOOK"
