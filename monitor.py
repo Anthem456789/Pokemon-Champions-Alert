@@ -91,11 +91,29 @@ body=text_of(r.text)
 
    if len(body)<80: continue
    digest=hashlib.sha256(body.encode()).hexdigest(); old=s["pages"].get(url)
-   if old is None:
-    if not first: send(title,url,"Nuova pagina ufficiale individuata.",kinds(title,body))
-   elif old["hash"]!=digest:
-    added=[x for x in body.splitlines() if x not in set(old.get("text","").splitlines())]
-    send(title,url,"\n".join(added[:12]) or "La pagina ufficiale è stata aggiornata. Controlla la fonte.",kinds(title,body))
+
+if old is None:
+    print("Nuova pagina registrata senza notifica:", url)
+
+elif any(x in old.get("text", "").lower() for x in (
+    "request unsuccessful",
+    "incapsula incident",
+    "incident id"
+)):
+    print("Pagina precedentemente bloccata: aggiorno senza notifica:", url)
+
+elif old["hash"] != digest:
+    added = [
+        x for x in body.splitlines()
+        if x not in set(old.get("text", "").splitlines())
+    ]
+    send(
+        title,
+        url,
+        "\n".join(added[:12]) or "La pagina ufficiale è stata aggiornata. Controlla la fonte.",
+        kinds(title, body)
+    )
+ 
    s["pages"][url]={"hash":digest,"text":body}
   except requests.RequestException as e: print("Pagina non raggiungibile",url,e)
  s["initialized"]=True; save(s); print("Controllo completato:",len(found),"pagine candidate")
