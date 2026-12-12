@@ -39,38 +39,47 @@ def text_of(html):
  soup=BeautifulSoup(html,"html.parser")
  for x in soup(["script","style","noscript","svg","header","footer","nav"]): x.decompose()
  return "\n".join(x.strip() for x in soup.get_text("\n").splitlines() if x.strip())[:60000]
-def kinds(title,body):
- s=(title+" "+body).lower(); 
- out=[]
- 
- #Nuovi Regolamenti
- if any(x in s for x in(
-      "regolamenti" , "regolamento", 
-      "regulation" , "regulations",
-      "regulation set"
- )):
-     out.append("🗞️ Nuovo Regolamento");
- 
- #Nuovi Pokémon Ammessi
- if any(x in s for x in(
-      "eligible pok", "new pok",
-      "pokemon ammessi", "pokémon ammessi",
-      "newly eligible", "newly available pokemon" 
- )):
-     out.append("❓Nuovi Pokémon Ammessi"); 
- # Modifiche alle regole
- if any(x in s for x in (
-      "moves", "mosse",
-      "ability", "abilities", "abilità",
-      "held items", "strumenti",
-      "rules", "regole",
-      "restrictions", "restrizioni",
-      "balance", "mega evolution",
-      "rule change", "battle mechanics"
+    
+def kinds(title, body):
+    s = (title + " " + body).lower()
+    out = []
+
+    # Nuovi Regolamenti
+    if any(x in s for x in (
+        "regulation",
+        "regulations",
+        "regulation set",
+        "regulation update"
     )):
-        out.append("⚖️ Modifiche alle regole")
-     
- return out or ["Aggiornamento ufficiale"]
+        out.append("🗞️ Nuovi Regolamenti")
+
+    # Nuovi Pokémon Ammessi
+    if any(x in s for x in (
+        "eligible pokemon",
+        "eligible pokémon",
+        "newly eligible",
+        "newly available pokemon",
+        "newly available pokémon",
+        "pokemon eligibility",
+        "pokémon eligibility"
+    )):
+        out.append("❓ Nuovi Pokémon Ammessi")
+
+    # Modifiche a Mosse e Strumenti
+    if any(x in s for x in (
+        "move changes",
+        "moves updated",
+        "new moves",
+        "move update",
+        "held items",
+        "held item changes",
+        "held items updated",
+        "item changes"
+    )):
+        out.append("⚖️ Mosse-Regole-Strumenti")
+
+    return out
+
 def send(title,url,detail,cats):
  r=requests.post(WEBHOOK,json={"embeds":[{"title":title[:250],"url":url,"description":detail[:3500],"color":0xE6B422,"fields":[{"name":"Categoria","value":" • ".join(cats),"inline":False}],"footer":{"text":"Pokémon Champions Alert • Fonte ufficiale"}}]},timeout=20)
  r.raise_for_status()
