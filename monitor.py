@@ -11,57 +11,68 @@ SOURCES=[
     "https://champions-news.pokemon-home.com/en/",
 ]
 KEYWORDS=(
-    "regulation",
-    "regulations",
+    "regulation update",
     "regulation set",
-    "eligible pokemon",
-    "eligible pokémon",
+    "new regulation",
+    "new regulations",
+    "regulations announced",
     "newly eligible",
     "newly available pokemon",
+    "newly available pokémon",
+    "pokemon eligibility",
+    "pokémon eligibility",
+    "eligible pokemon added",
+    "eligible pokémon added",
     "move changes",
     "moves updated",
     "new moves",
-    "held items",
+    "move update",
     "held item changes",
+    "held items updated",
     "item changes",
 )
 
 def load():
  try: return json.loads(STATE.read_text(encoding="utf-8"))
  except (FileNotFoundError,json.JSONDecodeError): return {"pages":{},"initialized":False}
+     
 def save(s): STATE.write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding="utf-8")
+    
 def official(u):
  h=(urlparse(u).hostname or "").lower()
  return h=="pokemon.com" or h.endswith(".pokemon.com") or h=="pokemon-home.com" or h.endswith(".pokemon-home.com")
+    
 def canon(u):
  p=urlparse(u); return f"{p.scheme}://{p.netloc}{p.path}".rstrip("/")
+    
 def text_of(html):
  soup=BeautifulSoup(html,"html.parser")
  for x in soup(["script","style","noscript","svg","header","footer","nav"]): x.decompose()
  return "\n".join(x.strip() for x in soup.get_text("\n").splitlines() if x.strip())[:60000]
     
 def kinds(title, body):
-    s = (title + " " + body).lower()
+    s = title.lower()
     out = []
 
     # Nuovi Regolamenti
     if any(x in s for x in (
-        "regulation",
-        "regulations",
+        "regulation update",
         "regulation set",
-        "regulation update"
+        "new regulation",
+        "new regulations",
+        "regulations announced"
     )):
         out.append("🗞️ Nuovi Regolamenti")
 
     # Nuovi Pokémon Ammessi
     if any(x in s for x in (
-        "eligible pokemon",
-        "eligible pokémon",
         "newly eligible",
         "newly available pokemon",
         "newly available pokémon",
         "pokemon eligibility",
-        "pokémon eligibility"
+        "pokémon eligibility",
+        "eligible pokemon added",
+        "eligible pokémon added"
     )):
         out.append("❓ Nuovi Pokémon Ammessi")
 
@@ -71,7 +82,6 @@ def kinds(title, body):
         "moves updated",
         "new moves",
         "move update",
-        "held items",
         "held item changes",
         "held items updated",
         "item changes"
@@ -107,7 +117,7 @@ def main():
                 continue
 
             r.encoding = r.apparent_encoding
-            soup = BeautifulSoup(r.text, "html.parser")
+            soup = BeautifulSoup(r.text, "html.parser")  
 
             for a in soup.find_all("a", href=True):
                 title = " ".join(a.get_text(" ", strip=True).split())
@@ -140,10 +150,8 @@ def main():
             r.encoding = r.apparent_encoding
             soup = BeautifulSoup(r.text, "html.parser")
 
-            title = (
-                soup.title.get_text(" ", strip=True)
-                if soup.title else linktitle
-            )
+            title = linktitle
+            
             body = text_of(r.text)
 
             if len(body) < 80:
@@ -153,37 +161,45 @@ def main():
             old = s["pages"].get(url)
 
             if old is None:
-                print("Nuova pagina registrata senza notifica:", url)
+                if s.get("initialized", False):
+                    categories = kinds(title, body)
+
+                    if categories:
+                        send(
+                            title,
+                            url,
+                            body[:3000],
+                            categories
+                        )
+                        print("Nuova notizia pertinente:", url)
+                    else:
+                        print("Nuova pagina fuori tema:", url)
+                else:
+                    print("Prima registrazione, nessuna notifica:", url)
 
             elif any(x in old.get("text", "").lower() for x in (
                 "request unsuccessful",
                 "incapsula incident",
                 "incident id"
             )):
-                print("Pagina precedentemente bloccata:", url)
+                categories = kinds(title, body)
 
-            elif old["hash"] != digest:
-                added = [
-                    x for x in body.splitlines()
-                    if x not in set(old.get("text", "").splitlines())
-                ]
-
-                send(
-                    title,
-                    url,
-                    "\n".join(added[:12]) or
-                    "La pagina ufficiale è stata aggiornata. Controlla la fonte.",
-                    kinds(title, body)
-                )
+                if categories:
+                    send(title, url, body[:3000], categories)
+                    print("Pagina recuperata e pertinente:", url)
+                else:
+                    print("Pagina recuperata ma fuori tema:", url)
+            else:
+                print("Notizia già conosciuta, ignorata:", url)
 
             s["pages"][url] = {
                 "hash": digest,
                 "text": body
             }
 
-        except requests.RequestException as e:
-            print("Pagina non raggiungibile:", url, e)
-
+        except Exception as e:
+            print("Errore durante il controllo:", url, e)
+        
     s["initialized"] = True
     save(s)
     print("Controllo completato:", len(found), "pagine candidate")
