@@ -7,12 +7,24 @@ from bs4 import BeautifulSoup
 WEBHOOK=os.environ["DISCORD_WEBHOOK"]
 STATE=Path("state.json")
 SOURCES=[
- "https://champions.pokemon.com/it-it/news/",
- "https://champions.pokemon.com/en-us/news/",
- "https://www.pokemon.com/it/novita/",
- "https://champions-news.pokemon-home.com/en/",
+    "https://champions.pokemon.com/en-us/news/",
+    "https://champions-news.pokemon-home.com/en/",
 ]
-KEYWORDS=("regulation","regolamento","eligible pokemon","eligible pokémon","pokemon ammessi","new pokemon","new pokémon","moves","mosse","ability","abilità","held items","strumenti","rules","regole","restrictions","restrizioni","champions","mega evolution")
+KEYWORDS=(
+    "regulation",
+    "regulations",
+    "regulation set",
+    "eligible pokemon",
+    "eligible pokémon",
+    "newly eligible",
+    "newly available pokemon",
+    "move changes",
+    "moves updated",
+    "new moves",
+    "held items",
+    "held item changes",
+    "item changes",
+)
 
 def load():
  try: return json.loads(STATE.read_text(encoding="utf-8"))
