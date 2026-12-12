@@ -124,7 +124,15 @@ def main():
                 continue
 
             r.encoding = r.apparent_encoding
-            soup = BeautifulSoup(r.text, "html.parser")  
+            soup = BeautifulSoup(r.text, "html.parser") 
+            print("FONTE:", src)
+            print("TITOLO PAGINA:", soup.title.get_text(strip=True) if soup.title else "Nessun titolo")
+            print("NUMERO COLLEGAMENTI:", len(soup.find_all("a", href=True)))
+
+            for a in soup.find_all("a", href=True):
+                t = a.get_text(" ", strip=True)
+                if "maintenance" in t.lower() or "/page/" in a["href"]:
+                    print("LINK TROVATO:", t, a["href"])
 
             for a in soup.find_all("a", href=True):
                 title = " ".join(a.get_text(" ", strip=True).split())
