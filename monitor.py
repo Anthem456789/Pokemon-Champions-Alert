@@ -8,7 +8,7 @@ WEBHOOK=os.environ["DISCORD_WEBHOOK"]
 STATE=Path("state.json")
 SOURCES=[
     "https://champions.pokemon.com/en-us/news/",
-    "https://champions-news.pokemon-home.com/en/list",
+    "https://champions-news.pokemon-home.com/en/list?page=1",
 ]
 KEYWORDS=(
     "regulation update",
