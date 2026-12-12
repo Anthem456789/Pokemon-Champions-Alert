@@ -52,7 +52,7 @@ def text_of(html):
  return "\n".join(x.strip() for x in soup.get_text("\n").splitlines() if x.strip())[:60000]
     
 def kinds(title, body):
-    s = title.lower()
+    s = (title + " " + body).lower()
     out = []
 
     # Nuovi Regolamenti
@@ -61,7 +61,9 @@ def kinds(title, body):
         "regulation set",
         "new regulation",
         "new regulations",
-        "regulations announced"
+        "regulations announced",
+        "regulation begins",
+        "regulation starts"
     )):
         out.append("🗞️ Nuovi Regolamenti")
 
@@ -73,7 +75,9 @@ def kinds(title, body):
         "pokemon eligibility",
         "pokémon eligibility",
         "eligible pokemon added",
-        "eligible pokémon added"
+        "eligible pokémon added",
+        "pokemon added to the eligible list",
+        "pokémon added to the eligible list"
     )):
         out.append("❓ Nuovi Pokémon Ammessi")
 
@@ -85,7 +89,9 @@ def kinds(title, body):
         "move update",
         "held item changes",
         "held items updated",
-        "item changes"
+        "item changes",
+        "moves have been changed",
+        "held items have been changed"
     )):
         out.append("⚖️ Mosse-Regole-Strumenti")
 
