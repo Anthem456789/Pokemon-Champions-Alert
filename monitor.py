@@ -15,6 +15,7 @@ KEYWORDS=(
     "regulation set",
     "new regulation",
     "new regulations",
+    "maintenance completion notice",
     "regulations announced",
     "newly eligible",
     "newly available pokemon",
